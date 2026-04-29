@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>直播排班工具</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f6fa;color:#1a1a1a;font-size:14px}
+.topbar{background:#fff;border-bottom:1px solid #e8e8e8;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar-title{font-size:16px;font-weight:600;color:#1a1a1a}
+.topbar-right{display:flex;gap:8px;align-items:center}
+.app{max-width:1200px;margin:0 auto;padding:20px 16px}
+.card{background:#fff;border-radius:12px;border:1px solid #e8e8e8;margin-bottom:16px;overflow:hidden}
+.card-head{padding:14px 18px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:600}
+.card-body{padding:16px 18px}
+.btn{border:1px solid #d0d0d0;background:#fff;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;color:#1a1a1a;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:background .15s}
+.btn:hover{background:#f5f6fa}
+.btn-primary{background:#1456f0;border-color:#1456f0;color:#fff}
+.btn-primary:hover{background:#1145cc}
+.btn-success{background:#00b96b;border-color:#00b96b;color:#fff}
+.btn-success:hover{background:#009a5a}
+.btn-sm{padding:5px 10px;font-size:12px}
+input[type=text],input[type=date],input[type=number],input[type=password]{border:1px solid #d0d0d0;border-radius:7px;padding:7px 10px;font-size:13px;color:#1a1a1a;background:#fff;outline:none;width:100%}
+input:focus{border-color:#1456f0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:500}
+/* tabs */
+.tabs{display:flex;border-bottom:1px solid #e8e8e8;margin-bottom:16px}
+.tab{padding:10px 18px;font-size:13px;cursor:pointer;color:#666;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:#1456f0;border-bottom-color:#1456f0;font-weight:500}
+/* summary */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{background:#f8f9ff;border-radius:10px;padding:12px 16px}
+.stat-n{font-size:22px;font-weight:600;color:#1456f0}
+.stat-l{font-size:12px;color:#888;margin-top:2px}
+/* grid */
+.grid-wrap{overflow-x:auto;border-radius:10px;border:1px solid #e8e8e8}
+.gtable{border-collapse:collapse;width:100%;min-width:700px}
+.gtable th{background:#f8f9fa;padding:8px 6px;font-size:11px;font-weight:600;color:#666;border-bottom:1px solid #e8e8e8;text-align:center;white-space:nowrap;position:sticky;top:0}
+.gtable th.time-h{position:sticky;left:0;z-index:2;background:#f8f9fa;min-width:108px;text-align:left;padding-left:10px}
+.gtable td{border-bottom:1px solid #f0f0f0;border-right:1px solid #f0f0f0;padding:0;height:30px;min-width:90px}
+.gtable td.time-c{background:#fafafa;padding:0 10px;font-size:11px;color:#888;position:sticky;left:0;z-index:1;border-right:1px solid #e8e8e8}
+.gtable tr:last-child td{border-bottom:none}
+.ci{width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:500;transition:filter .1s}
+.ci:hover{filter:brightness(.92)}
+.ci-empty{color:#ccc;font-size:13px}
+/* host cards */
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.hcard{background:#fff;border:1px solid #e8e8e8;border-radius:10px;overflow:hidden}
+.hcard-head{padding:10px 14px;display:flex;align-items:center;gap:8px}
+.hdot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.hname{font-weight:600;font-size:14px}
+.hstat{margin-left:auto;font-size:12px;color:#888}
+.hslots{padding:8px 14px}
+.hslot{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #f5f5f5}
+.hslot:last-child{border-bottom:none}
+.hslot-day{color:#888;width:36px;flex-shrink:0}
+.hslot-time{flex:1;padding:0 6px}
+/* settings */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sblock{border:1px solid #e8e8e8;border-radius:10px;overflow:hidden}
+.shead{background:#f8f9fa;padding:9px 14px;font-size:12px;font-weight:600;color:#555;border-bottom:1px solid #e8e8e8}
+.sbody{padding:12px 14px}
+.host-row{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.host-row:last-child{margin-bottom:0}
+.colordot{width:14px;height:14px;border-radius:50%;border:none;cursor:pointer;flex-shrink:0}
+.sinp{border:1px solid #d0d0d0;border-radius:6px;padding:4px 8px;font-size:12px;color:#1a1a1a;width:100px;background:#fff}
+.rate-row{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.rate-row:last-child{margin-bottom:0}
+.rate-lbl{font-size:11px;color:#888;width:100px;flex-shrink:0}
+.rinp{width:70px}
+.del{background:none;border:none;cursor:pointer;color:#ccc;font-size:16px;padding:0 2px}
+.del:hover{color:#e74c3c}
+/* lark panel */
+.lark-form{display:flex;flex-direction:column;gap:10px}
+.lf-row{display:flex;flex-direction:column;gap:4px}
+.lf-label{font-size:12px;color:#666;font-weight:500}
+.lf-hint{font-size:11px;color:#aaa;line-height:1.5}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+.dot-ok{background:#00b96b}
+.dot-err{background:#e74c3c}
+.dot-idle{background:#ccc}
+.toast{position:fixed;bottom:24px;right:24px;background:#1a1a1a;color:#fff;border-radius:8px;padding:10px 16px;font-size:13px;z-index:999;display:none}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.settings-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">直播排班工具</div>
+  <div class="topbar-right">
+    <button class="btn btn-sm" onclick="autoSchedule()">自动排班</button>
+    <button class="btn btn-sm" onclick="clearSched()">清空</button>
+    <button class="btn btn-sm btn-success" onclick="syncToLark()" id="sync-btn">同步到 Lark ↗</button>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- toolbar -->
+  <div class="card">
+    <div class="card-body">
+      <div class="row">
+        <span style="font-size:12px;color:#888">排班周起始：</span>
+        <input type="date" id="week-start" onchange="rebuildDays()" style="width:150px">
+        <span style="font-size:12px;color:#888;margin-left:8px">Lark 状态：</span>
+        <span id="lark-status"><span class="status-dot dot-idle"></span><span style="font-size:12px;color:#aaa">未配置</span></span>
+        <button class="btn btn-sm" onclick="showTab('lark')" style="margin-left:4px">配置 Lark</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- stats -->
+  <div class="stats" id="stats-bar">
+    <div class="stat"><div class="stat-n" id="s-slots">0</div><div class="stat-l">已排时段</div></div>
+    <div class="stat"><div class="stat-n" id="s-hours">0h</div><div class="stat-l">总直播时长</div></div>
+    <div class="stat"><div class="stat-n" id="s-cov">0%</div><div class="stat-l">24h 覆盖率</div></div>
+  </div>
+
+  <!-- tabs -->
+  <div class="tabs">
+    <div class="tab on" onclick="showTab('grid')">时间表</div>
+    <div class="tab" onclick="showTab('host')">主播视图</div>
+    <div class="tab" onclick="showTab('settings')">设置</div>
+    <div class="tab" onclick="showTab('lark')">Lark 对接</div>
+  </div>
+
+  <!-- grid -->
+  <div id="pane-grid">
+    <div class="grid-wrap">
+      <table class="gtable" id="grid-table"></table>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:#aaa">点击格子依次切换主播，双击清空</div>
+  </div>
+
+  <!-- host view -->
+  <div id="pane-host" style="display:none">
+    <div class="hgrid" id="host-grid"></div>
+  </div>
+
+  <!-- settings -->
+  <div id="pane-settings" style="display:none">
+    <div class="settings-grid">
+      <div class="sblock">
+        <div class="shead">主播管理（最多8人）</div>
+        <div class="sbody" id="host-mgr"></div>
+      </div>
+      <div class="sblock">
+        <div class="shead">时段单价（元/小时）</div>
+        <div class="sbody" id="rate-mgr"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- lark -->
+  <div id="pane-lark" style="display:none">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Lark API 配置</div></div>
+      <div class="card-body">
+        <div class="lark-form">
+          <div class="lf-row">
+            <div class="lf-label">App ID</div>
+            <input type="text" id="lk-appid" placeholder="cli_xxxxxxxxxxxxxxxx">
+          </div>
+          <div class="lf-row">
+            <div class="lf-label">App Secret</div>
+            <input type="password" id="lk-secret" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+          </div>
+          <div class="lf-row">
+            <div class="lf-label">多维表格 App Token</div>
+            <input type="text" id="lk-apptoken" placeholder="从多维表格 URL 中复制">
+            <div class="lf-hint">打开多维表格，URL 格式：larksuite.com/base/<b>这里是AppToken</b>?table=...</div>
+          </div>
+          <div class="lf-row">
+            <div class="lf-label">Table ID</div>
+            <input type="text" id="lk-tableid" placeholder="tbl_xxxxxxxxxxxxxxxx">
+            <div class="lf-hint">URL 格式：...?table=<b>这里是TableID</b></div>
+          </div>
+          <div class="row" style="margin-top:4px">
+            <button class="btn btn-primary" onclick="saveLarkConfig()">保存配置</button>
+            <button class="btn" onclick="testLarkConnection()">测试连接</button>
+            <span id="lark-test-result" style="font-size:12px;color:#888"></span>
+          </div>
+          <div style="background:#f8f9ff;border-radius:8px;padding:12px;font-size:12px;color:#555;line-height:1.7;margin-top:4px">
+            <b>权限要求：</b>在 Lark 开放平台 → 你的应用 → 权限管理，需开启：<br>
+            <code style="background:#eef;border-radius:4px;padding:1px 5px">bitable:app</code> 和
+            <code style="background:#eef;border-radius:4px;padding:1px 5px">bitable:record:create</code><br><br>
+            <b>同步说明：</b>点"同步到 Lark"会将当前排班写入多维表格，字段为：主播、日期、开始时间、结束时间、时长(h)
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const HC=['#1456f0','#00b96b','#e67e22','#9b59b6','#e74c3c','#16a085','#2c3e50','#d4537e'];
+const HL=['#e8effe','#e6faf2','#fef3e8','#f4effe','#fde8e8','#e6f7f4','#eaecef','#fbeaf0'];
+
+let hosts=[{name:'小雨',c:0},{name:'小云',c:1},{name:'阿飞',c:2}];
+let rates={};
+for(let h=0;h<24;h++){
+  if(h>=6&&h<12)rates[h]=80;
+  else if(h>=12&&h<18)rates[h]=100;
+  else if(h>=18&&h<22)rates[h]=150;
+  else rates[h]=60;
+}
+let schedule={};
+let days=[];
+let larkCfg=JSON.parse(localStorage.getItem('lark_cfg')||'{}');
+
+function gds(d){return d.toISOString().slice(0,10)}
+function ck(date,h){return date+'_'+h}
+
+function rebuildDays(){
+  const ws=document.getElementById('week-start').value;
+  if(!ws)return;
+  const DOW=['周日','周一','周二','周三','周四','周五','周六'];
+  days=[];
+  const base=new Date(ws+'T00:00:00');
+  for(let i=0;i<7;i++){
+    const d=new Date(base);d.setDate(base.getDate()+i);
+    days.push({date:gds(d),label:DOW[d.getDay()]+' '+(d.getMonth()+1)+'/'+(d.getDate())});
+  }
+  renderAll();
+}
+
+function renderGrid(){
+  const tbl=document.getElementById('grid-table');
+  if(!days.length){tbl.innerHTML='<tr><td style="padding:2rem;text-align:center;color:#aaa" colspan="8">请先选择排班周起始日</td></tr>';return}
+  let h='<tr><th class="time-h">时间段</th>';
+  days.forEach(d=>{const p=d.label.split(' ');h+=`<th>${p[0]}<br><span style="font-weight:400;color:#aaa">${p[1]}</span></th>`;});
+  h+='</tr>';
+  for(let hr=0;hr<24;hr++){
+    const ts=pad(hr)+':00–'+pad((hr+1)%24)+':00';
+    h+=`<tr><td class="time-c">${ts}</td>`;
+    days.forEach(day=>{
+      const key=ck(day.date,hr);
+      const name=schedule[key]||'';
+      const hi=hosts.findIndex(x=>x.name===name);
+      if(hi>=0){
+        h+=`<td><div class="ci" style="background:${HL[hosts[hi].c%8]};color:${HC[hosts[hi].c%8]}" onclick="cycleHost('${key}')" ondblclick="clearCell('${key}')">${name}</div></td>`;
+      } else {
+        h+=`<td><div class="ci ci-empty" onclick="cycleHost('${key}')">+</div></td>`;
+      }
+    });
+    h+='</tr>';
+  }
+  tbl.innerHTML=h;
+  updateStats();
+}
+
+function pad(n){return String(n).padStart(2,'0')}
+
+function cycleHost(key){
+  const cur=schedule[key]||'';
+  const idx=hosts.findIndex(x=>x.name===cur);
+  if(idx===hosts.length-1)delete schedule[key];
+  else schedule[key]=hosts[idx+1>=0?idx+1:0].name;
+  renderGrid();
+  if(document.getElementById('pane-host').style.display!=='none')renderHostView();
+}
+
+function clearCell(key){delete schedule[key];renderGrid();}
+
+function updateStats(){
+  let slots=0,hours=0,filled=0;
+  const total=days.length*24;
+  Object.keys(schedule).forEach(k=>{if(schedule[k]){slots++;hours++;filled++;}});
+  document.getElementById('s-slots').textContent=slots;
+  document.getElementById('s-hours').textContent=hours+'h';
+  document.getElementById('s-cov').textContent=total>0?Math.round(filled/total*100)+'%':'0%';
+}
+
+function renderHostView(){
+  const c=document.getElementById('host-grid');
+  if(!days.length){c.innerHTML='<div style="color:#aaa;padding:1rem">请先选择排班周起始日</div>';return}
+  c.innerHTML='';
+  hosts.forEach(h=>{
+    const hc=HC[h.c%8],hl=HL[h.c%8];
+    let slots='',totalH=0;
+    days.forEach(day=>{
+      let hrs=[];
+      for(let hr=0;hr<24;hr++)if(schedule[ck(day.date,hr)]===h.name)hrs.push(hr);
+      if(!hrs.length)return;
+      let ranges=[],s=hrs[0],e=hrs[0];
+      for(let i=1;i<hrs.length;i++){if(hrs[i]===e+1)e=hrs[i];else{ranges.push([s,e]);s=hrs[i];e=hrs[i];}}
+      ranges.push([s,e]);
+      ranges.forEach(([a,b])=>{
+        const len=b-a+1;totalH+=len;
+        slots+=`<div class="hslot"><span class="hslot-day">${day.label.split(' ')[0]}</span><span class="hslot-time">${pad(a)}:00–${pad((b+1)%24)}:00 (${len}h)</span></div>`;
+      });
+    });
+    const card=document.createElement('div');
+    card.className='hcard';
+    card.innerHTML=`<div class="hcard-head" style="background:${hl}"><span class="hdot" style="background:${hc}"></span><span class="hname" style="color:${hc}">${h.name}</span><span class="hstat">${totalH}h</span></div><div class="hslots">${slots||'<div style="color:#ccc;font-size:12px;padding:4px 0">暂无排班</div>'}</div>`;
+    c.appendChild(card);
+  });
+}
+
+function renderSettings(){
+  const hm=document.getElementById('host-mgr');
+  hm.innerHTML='';
+  hosts.forEach((h,i)=>{
+    const d=document.createElement('div');d.className='host-row';
+    d.innerHTML=`<span class="colordot" style="background:${HC[h.c%8]}" onclick="cycleColor(${i})"></span><input class="sinp" value="${h.name}" onchange="hosts[${i}].name=this.value;renderAll()"><button class="del" onclick="removeHost(${i})">×</button>`;
+    hm.appendChild(d);
+  });
+  if(hosts.length<8){
+    const ar=document.createElement('div');ar.className='host-row';
+    ar.innerHTML=`<input class="sinp" id="new-host" placeholder="新主播名字"><button class="btn btn-sm" onclick="addHost()" style="margin-left:4px">+添加</button>`;
+    hm.appendChild(ar);
+  }
+  const rm=document.getElementById('rate-mgr');rm.innerHTML='';
+  [[0,5,'凌晨'],[6,11,'上午'],[12,17,'下午'],[18,21,'晚间'],[22,23,'深夜']].forEach(([s,e,lbl])=>{
+    const d=document.createElement('div');d.className='rate-row';
+    d.innerHTML=`<span class="rate-lbl">${lbl} ${pad(s)}–${pad(e+1)}时</span><input class="sinp rinp" type="number" value="${rates[s]}" onchange="setRate(${s},${e},this.value)"><span style="font-size:11px;color:#aaa">元/h</span>`;
+    rm.appendChild(d);
+  });
+}
+
+function cycleColor(i){hosts[i].c=(hosts[i].c+1)%8;renderAll();}
+function addHost(){const inp=document.getElementById('new-host');const n=inp.value.trim();if(!n||hosts.find(h=>h.name===n))return;hosts.push({name:n,c:hosts.length%8});inp.value='';renderAll();}
+function removeHost(i){const n=hosts[i].name;hosts.splice(i,1);Object.keys(schedule).forEach(k=>{if(schedule[k]===n)delete schedule[k];});renderAll();}
+function setRate(s,e,v){for(let h=s;h<=e;h++)rates[h]=Number(v);renderGrid();}
+
+function autoSchedule(){
+  if(!days.length||!hosts.length)return;
+  schedule={};
+  days.forEach(day=>{
+    for(let hr=0;hr<24;hr++){
+      const hi=(parseInt(day.date.replace(/-/g,''))+hr)%hosts.length;
+      schedule[ck(day.date,hr)]=hosts[hi].name;
+    }
+  });
+  renderAll();showToast('已自动排班');
+}
+
+function clearSched(){schedule={};renderAll();showToast('已清空');}
+
+function showTab(tab){
+  ['grid','host','settings','lark'].forEach(t=>{
+    document.getElementById('pane-'+t).style.display=t===tab?'':'none';
+  });
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('on',['grid','host','settings','lark'][i]===tab);
+  });
+  if(tab==='host')renderHostView();
+  if(tab==='settings')renderSettings();
+}
+
+function renderAll(){renderGrid();renderSettings();updateStats();}
+
+/* ---- Lark config ---- */
+function saveLarkConfig(){
+  larkCfg={
+    appId:document.getElementById('lk-appid').value.trim(),
+    appSecret:document.getElementById('lk-secret').value.trim(),
+    appToken:document.getElementById('lk-apptoken').value.trim(),
+    tableId:document.getElementById('lk-tableid').value.trim()
+  };
+  localStorage.setItem('lark_cfg',JSON.stringify(larkCfg));
+  updateLarkStatus(true);
+  showToast('配置已保存');
+}
+
+function loadLarkForm(){
+  if(larkCfg.appId)document.getElementById('lk-appid').value=larkCfg.appId||'';
+  if(larkCfg.appSecret)document.getElementById('lk-secret').value=larkCfg.appSecret||'';
+  if(larkCfg.appToken)document.getElementById('lk-apptoken').value=larkCfg.appToken||'';
+  if(larkCfg.tableId)document.getElementById('lk-tableid').value=larkCfg.tableId||'';
+}
+
+function updateLarkStatus(ok){
+  const el=document.getElementById('lark-status');
+  if(ok&&larkCfg.appId){
+    el.innerHTML=`<span class="status-dot dot-ok"></span><span style="font-size:12px;color:#00b96b">已配置</span>`;
+  } else {
+    el.innerHTML=`<span class="status-dot dot-idle"></span><span style="font-size:12px;color:#aaa">未配置</span>`;
+  }
+}
+
+async function getLarkToken(){
+  const res=await fetch('https://open.larksuite.com/open-apis/auth/v3/tenant_access_token/internal',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({app_id:larkCfg.appId,app_secret:larkCfg.appSecret})
+  });
+  const data=await res.json();
+  if(data.code!==0)throw new Error(data.msg||'获取 Token 失败');
+  return data.tenant_access_token;
+}
+
+async function testLarkConnection(){
+  const el=document.getElementById('lark-test-result');
+  el.textContent='连接中...';
+  try{
+    await getLarkToken();
+    el.innerHTML='<span style="color:#00b96b">连接成功</span>';
+    updateLarkStatus(true);
+  }catch(e){
+    el.innerHTML=`<span style="color:#e74c3c">失败：${e.message}</span>`;
+  }
+}
+
+async function syncToLark(){
+  if(!larkCfg.appId||!larkCfg.appSecret||!larkCfg.appToken||!larkCfg.tableId){
+    showToast('请先配置 Lark 信息');showTab('lark');return;
+  }
+  if(!days.length){showToast('请先选择排班周并完成排班');return;}
+  const btn=document.getElementById('sync-btn');
+  btn.textContent='同步中...';btn.disabled=true;
+  try{
+    const token=await getLarkToken();
+    const records=buildRecords();
+    if(!records.length){showToast('没有排班数据可同步');btn.textContent='同步到 Lark ↗';btn.disabled=false;return;}
+    const res=await fetch(`https://open.larksuite.com/open-apis/bitable/v1/apps/${larkCfg.appToken}/tables/${larkCfg.tableId}/records/batch_create`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      body:JSON.stringify({records:records.map(r=>({fields:r}))})
+    });
+    const data=await res.json();
+    if(data.code!==0)throw new Error(data.msg||'写入失败');
+    showToast(`同步成功！写入 ${records.length} 条记录`);
+  }catch(e){
+    showToast('同步失败：'+e.message);
+  }
+  btn.textContent='同步到 Lark ↗';btn.disabled=false;
+}
+
+function buildRecords(){
+  const records=[];
+  hosts.forEach(h=>{
+    days.forEach(day=>{
+      let hrs=[];
+      for(let hr=0;hr<24;hr++)if(schedule[ck(day.date,hr)]===h.name)hrs.push(hr);
+      if(!hrs.length)return;
+      let s=hrs[0],e=hrs[0];
+      for(let i=1;i<hrs.length;i++){
+        if(hrs[i]===e+1)e=hrs[i];
+        else{records.push(makeRecord(h.name,day.date,s,e+1));s=hrs[i];e=hrs[i];}
+      }
+      records.push(makeRecord(h.name,day.date,s,e+1));
+    });
+  });
+  return records;
+}
+
+function makeRecord(host,date,start,end){
+  return{
+    '主播':host,
+    '日期':date,
+    '开始时间':pad(start)+':00',
+    '结束时间':pad(end%24)+':00',
+    '时长(h)':end-start
+  };
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.display='block';
+  clearTimeout(t._timer);t._timer=setTimeout(()=>t.style.display='none',2500);
+}
+
+(function init(){
+  const today=new Date();
+  const day=today.getDay();
+  const mon=new Date(today);
+  mon.setDate(today.getDate()-(day===0?6:day-1));
+  document.getElementById('week-start').value=gds(mon);
+  loadLarkForm();
+  updateLarkStatus(!!larkCfg.appId);
+  rebuildDays();
+})();
+</script>
+</body>
+</html>
